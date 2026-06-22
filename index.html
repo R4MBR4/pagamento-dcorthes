@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pagamento – D'Corthes Carnes Nobres</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f5f0eb; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 24px; }
+    .card { background: #fff; border-radius: 16px; padding: 32px 28px; max-width: 420px; width: 100%; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .logo { text-align: center; margin-bottom: 24px; }
+    .logo h1 { font-size: 20px; color: #7a1c1c; font-weight: 700; }
+    .logo p { font-size: 13px; color: #999; margin-top: 2px; }
+    .valor-box { background: #fdf3f3; border: 1px solid #e8c8c8; border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 24px; }
+    .valor-box span { display: block; font-size: 13px; color: #888; margin-bottom: 4px; }
+    .valor-box strong { font-size: 36px; color: #7a1c1c; font-weight: 800; }
+    .metodo { margin-bottom: 20px; }
+    .metodo label { display: block; font-size: 13px; color: #555; margin-bottom: 8px; font-weight: 600; }
+    .opcoes { display: flex; gap: 10px; flex-wrap: wrap; }
+    .opcoes button { flex: 1; min-width: 80px; padding: 10px 8px; border: 2px solid #ddd; border-radius: 10px; background: #fff; font-size: 13px; cursor: pointer; color: #444; transition: all .2s; }
+    .opcoes button.ativo { border-color: #7a1c1c; background: #7a1c1c; color: #fff; font-weight: 600; }
+    .pix-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 16px; margin-bottom: 20px; display: none; }
+    .pix-box p { font-size: 12px; color: #555; margin-bottom: 10px; }
+    .pix-chave { background: #fff; border: 1px dashed #7a1c1c; border-radius: 8px; padding: 12px; font-size: 14px; color: #7a1c1c; font-weight: 600; word-break: break-all; text-align: center; margin-bottom: 10px; }
+    .copiar { width: 100%; padding: 10px; background: #7a1c1c; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: 600; }
+    .copiar:active { opacity: 0.8; }
+    .entrega-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 16px; margin-bottom: 20px; font-size: 13px; color: #92400e; display: none; }
+    .confirmar { width: 100%; padding: 14px; background: #7a1c1c; color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+    .confirmar:active { opacity: 0.85; }
+    .sucesso { display: none; text-align: center; padding: 20px 0; }
+    .sucesso .icon { font-size: 48px; margin-bottom: 12px; }
+    .sucesso h2 { color: #166534; font-size: 20px; margin-bottom: 8px; }
+    .sucesso p { color: #555; font-size: 14px; }
+    .rodape { text-align: center; font-size: 11px; color: #bbb; margin-top: 24px; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <h1>D'Corthes Carnes Nobres</h1>
+    <p>A nobreza que chega à sua mesa</p>
+  </div>
+
+  <div id="tela-pagamento">
+    <div class="valor-box">
+      <span>Total do pedido</span>
+      <strong id="valor-display">R$ 0,00</strong>
+    </div>
+
+    <div class="metodo">
+      <label>Forma de pagamento</label>
+      <div class="opcoes">
+        <button onclick="selecionar('pix')">PIX</button>
+        <button onclick="selecionar('credito')">Crédito</button>
+        <button onclick="selecionar('debito')">Débito</button>
+        <button onclick="selecionar('dinheiro')">Dinheiro</button>
+      </div>
+    </div>
+
+    <div class="pix-box" id="pix-box">
+      <p>Copie a chave PIX abaixo e realize o pagamento no seu banco:</p>
+      <div class="pix-chave" id="chave-pix">CHAVE_PIX_AQUI</div>
+      <button class="copiar" onclick="copiarPix()">📋 Copiar chave PIX</button>
+    </div>
+
+    <div class="entrega-box" id="entrega-box">
+      O pagamento será realizado <strong>no momento da entrega</strong> com a maquininha ou em dinheiro. Sem necessidade de ação agora!
+    </div>
+
+    <button class="confirmar" onclick="confirmar()">Confirmar pedido</button>
+  </div>
+
+  <div class="sucesso" id="tela-sucesso">
+    <div class="icon">✅</div>
+    <h2>Pedido confirmado!</h2>
+    <p>Em breve nossa equipe entrará em contato para confirmar a entrega.</p>
+  </div>
+
+  <div class="rodape">Ambiente de demonstração · D'Corthes Carnes Nobres</div>
+</div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const valor = parseFloat(params.get('valor') || 0);
+  const chave = params.get('pix') || 'CHAVE_PIX_AQUI';
+
+  document.getElementById('valor-display').textContent =
+    'R$ ' + valor.toFixed(2).replace('.', ',');
+  document.getElementById('chave-pix').textContent = chave;
+
+  let metodoSelecionado = null;
+
+  function selecionar(metodo) {
+    metodoSelecionado = metodo;
+    document.querySelectorAll('.opcoes button').forEach(b => b.classList.remove('ativo'));
+    event.target.classList.add('ativo');
+    document.getElementById('pix-box').style.display = metodo === 'pix' ? 'block' : 'none';
+    document.getElementById('entrega-box').style.display = metodo !== 'pix' ? 'block' : 'none';
+  }
+
+  function copiarPix() {
+    navigator.clipboard.writeText(chave);
+    event.target.textContent = '✅ Copiado!';
+    setTimeout(() => event.target.textContent = '📋 Copiar chave PIX', 2000);
+  }
+
+  function confirmar() {
+    if (!metodoSelecionado) { alert('Selecione uma forma de pagamento.'); return; }
+    document.getElementById('tela-pagamento').style.display = 'none';
+    document.getElementById('tela-sucesso').style.display = 'block';
+  }
+</script>
+</body>
+</html>
